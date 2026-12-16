@@ -67,7 +67,12 @@ type TxState =
   | { status: 'success'; hash: Hash }
   | { status: 'error'; message: string }
 
-const SLIPPAGE_OPTIONS = [10, 50, 100, 200] as const
+const SLIPPAGE_PRESETS = [
+  { bps: 300, percent: '3' },
+  { bps: 1500, percent: '15' },
+  { bps: 3000, percent: '30' },
+] as const
+const DEFAULT_SLIPPAGE_INPUT = '3'
 
 type RpcMessage = {
   tone: 'info' | 'success' | 'warning' | 'error'
@@ -95,6 +100,14 @@ function trimTrailingZeros(value: string) {
   return value.includes('.')
     ? value.replace(/0+$/, '').replace(/\.$/, '')
     : value
+}
+
+function parseSlippagePercent(raw: string): number | null {
+  const trimmed = raw.trim().replace(/,/g, '.')
+  if (!/^\d+(?:\.\d{0,2})?$/.test(trimmed)) return null
+  const value = Number(trimmed)
+  if (!Number.isFinite(value) || value < 0 || value > 99.99) return null
+  return Math.round(value * 100)
 }
 
 function sanitizeAmount(raw: string) {
@@ -318,7 +331,9 @@ export function PancakeSwap({
     BSC_TOKENS.find((item) => item.symbol === 'USDT') ?? BSC_TOKENS[1],
   )
   const [amount, setAmount] = useState('')
-  const [slippageBps, setSlippageBps] = useState(50)
+  const [slippageInput, setSlippageInput] = useState(
+    DEFAULT_SLIPPAGE_INPUT,
+  )
   const [customTokens, setCustomTokens] = useState<SwapTokenInfo[]>([])
   const [addingToken, setAddingToken] = useState(false)
   const [tokenError, setTokenError] = useState<string>()
@@ -468,6 +483,9 @@ export function PancakeSwap({
   const sameAsset =
     wrappedAddress(fromToken.address).toLowerCase() ===
     wrappedAddress(toToken.address).toLowerCase()
+  const parsedSlippageBps = parseSlippagePercent(slippageInput)
+  const slippageInvalid = parsedSlippageBps === null
+  const slippageBps = parsedSlippageBps ?? 300
 
   const readBalance = async (token: SwapTokenInfo) => {
     if (!publicClient || !connection.address) return 0n
@@ -663,6 +681,7 @@ export function PancakeSwap({
       toToken.address,
       quoteAmount.toString(),
       poolRef ?? 'auto',
+      connection.address ?? '',
     ],
     enabled: Boolean(
       publicClient &&
@@ -677,7 +696,11 @@ export function PancakeSwap({
         fromToken.address,
         toToken.address,
         quoteAmount,
-        poolRef ? { infinityPoolId: poolRef } : undefined,
+        {
+          ...(poolRef ? { infinityPoolId: poolRef } : {}),
+          payer: connection.address,
+          recipient: connection.address,
+        },
       )
     },
     retry: 1,
@@ -792,7 +815,7 @@ export function PancakeSwap({
       return t('swap.insufficientFunds')
     }
     if (
-      /TooLittleReceived|INSUFFICIENT_OUTPUT_AMOUNT|TooMuchRequested|Too little received/i.test(
+      /TooLittleReceived|INSUFFICIENT_OUTPUT_AMOUNT|TooMuchRequested|Too little received|0x849eaf98/i.test(
         short,
       )
     ) {
@@ -895,6 +918,10 @@ export function PancakeSwap({
       setTx({ status: 'error', message: t('swap.insufficientBalance') })
       return
     }
+    if (slippageInvalid) {
+      setTx({ status: 'error', message: t('swap.slippageInvalid') })
+      return
+    }
 
     try {
       if (connection.chainId !== SWAP_CHAIN_ID) {
@@ -972,6 +999,10 @@ export function PancakeSwap({
         fromToken.address,
         toToken.address,
         parsedAmount.value,
+        {
+          payer: connection.address,
+          recipient: connection.address,
+        },
       )
       if (!fresh) {
         setTx({ status: 'error', message: t('swap.noRoute') })
@@ -1032,11 +1063,13 @@ export function PancakeSwap({
     : ''
   const amountChanged = quoteAmount !== parsedAmount.value
   const minReceived = route
-    ? formatAmount(
-        applySlippage(route.amountOut, slippageBps),
-        toToken.decimals,
-        8,
-      )
+    ? slippageInvalid
+      ? '—'
+      : formatAmount(
+          applySlippage(route.amountOut, slippageBps),
+          toToken.decimals,
+          8,
+        )
     : ''
   const rate =
     route && quoteAmount > 0n
@@ -1082,6 +1115,9 @@ export function PancakeSwap({
     buttonDisabled = true
   } else if (insufficientBalance) {
     buttonLabel = t('swap.insufficientBalance')
+    buttonDisabled = true
+  } else if (slippageInvalid) {
+    buttonLabel = t('swap.slippageInvalidButton')
     buttonDisabled = true
   } else if (!route) {
     buttonLabel = quoteQuery.isFetching
@@ -1459,21 +1495,56 @@ export function PancakeSwap({
                 </div>
                 <div>
                   <dt>{t('swap.slippage')}</dt>
-                  <dd>
-                    <select
-                      className="swap-slippage"
-                      value={slippageBps}
-                      onChange={(event) =>
-                        setSlippageBps(Number(event.target.value))
+                  <dd className="swap-slippage-cell">
+                    <div
+                      className={
+                        slippageInvalid
+                          ? 'swap-slippage-control swap-slippage-invalid'
+                          : 'swap-slippage-control'
                       }
-                      aria-label={t('swap.slippage')}
                     >
-                      {SLIPPAGE_OPTIONS.map((bps) => (
-                        <option key={bps} value={bps}>
-                          {bps / 100}%
-                        </option>
-                      ))}
-                    </select>
+                      {SLIPPAGE_PRESETS.map((option) => {
+                        const active =
+                          parsedSlippageBps === option.bps
+                        return (
+                          <button
+                            key={option.bps}
+                            type="button"
+                            className={
+                              active
+                                ? 'swap-slippage-btn active'
+                                : 'swap-slippage-btn'
+                            }
+                            aria-pressed={active}
+                            onClick={() =>
+                              setSlippageInput(option.percent)
+                            }
+                          >
+                            {option.percent}%
+                          </button>
+                        )
+                      })}
+                      <label className="swap-slippage-custom">
+                        <input
+                          value={slippageInput}
+                          onChange={(event) =>
+                            setSlippageInput(event.target.value)
+                          }
+                          placeholder={t('swap.slippageCustom')}
+                          inputMode="decimal"
+                          aria-label={t('swap.slippage')}
+                          aria-invalid={slippageInvalid}
+                          spellCheck={false}
+                          autoComplete="off"
+                        />
+                        <span>%</span>
+                      </label>
+                    </div>
+                    {slippageInvalid && (
+                      <span className="swap-slippage-error" role="alert">
+                        {t('swap.slippageInvalid')}
+                      </span>
+                    )}
                   </dd>
                 </div>
               </dl>

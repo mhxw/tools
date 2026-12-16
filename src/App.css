@@ -3342,13 +3342,80 @@ footer p {
   text-align: right;
 }
 
-.swap-slippage {
-  padding: 4px 6px;
+.swap-slippage-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.swap-slippage-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.swap-slippage-btn {
+  padding: 4px 7px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: rgba(0, 0, 0, 0.3);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.swap-slippage-btn:hover {
+  border-color: rgba(240, 185, 11, 0.4);
   color: var(--text);
-  font-size: 0.74rem;
+}
+
+.swap-slippage-btn.active {
+  border-color: rgba(240, 185, 11, 0.45);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.swap-slippage-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.swap-slippage-custom:focus-within {
+  border-color: rgba(240, 185, 11, 0.45);
+}
+
+.swap-slippage-invalid .swap-slippage-custom {
+  border-color: rgba(255, 107, 107, 0.55);
+}
+
+.swap-slippage-custom input {
+  width: 42px;
+  padding: 4px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  text-align: right;
+}
+
+.swap-slippage-error {
+  max-width: 260px;
+  color: var(--danger);
+  font-size: 0.68rem;
+  line-height: 1.5;
 }
 
 .swap-approvals {

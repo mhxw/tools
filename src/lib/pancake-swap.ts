@@ -35,6 +35,16 @@ export const WBNB_ADDRESS: Address =
 export const USDT_ADDRESS: Address =
   '0x55d398326f99059fF775485246999027B3197955'
 
+/** PancakeSwap V2 factory used to resolve pair addresses for tax checks. */
+const V2_FACTORY_ADDRESS: Address =
+  '0xcA143Ce32Fe78f1f7019d7d551a6402fC5350c73'
+/** PancakeSwap V3 factory used to resolve pool addresses for tax checks. */
+const V3_FACTORY_ADDRESS: Address =
+  '0x0BFbCF9fa4f9C56B0F40a671Ad40E0805A091865'
+/** Infinity Vault: it holds currencies and sends/receives them for Infinity routes. */
+const INFINITY_VAULT_ADDRESS: Address =
+  '0x238a358808379702088667322f80aC48bAd5e6c4'
+
 export const SWAP_CHAIN_ID = 56
 
 /** 48 Club MEV-protected BNB Chain RPC. Keeps transactions out of the public mempool. */
@@ -62,6 +72,7 @@ const ERC20_ABI = parseAbi([
   'function balanceOf(address owner) view returns (uint256)',
   'function allowance(address owner, address spender) view returns (uint256)',
   'function approve(address spender, uint256 amount) returns (bool)',
+  'function transfer(address to, uint256 amount) returns (bool)',
   'function decimals() view returns (uint8)',
   'function symbol() view returns (string)',
   'function name() view returns (string)',
@@ -91,6 +102,11 @@ const INFINITY_POOL_MANAGER_ABI = parseAbi([
 const MULTICALL3_ABI = parseAbi([
   'struct Call3 { address target; bool allowFailure; bytes callData; }',
   'function aggregate3(Call3[] calls) payable returns ((bool success, bytes returnData)[] returnData)',
+])
+
+const POOL_FACTORY_ABI = parseAbi([
+  'function getPair(address tokenA, address tokenB) view returns (address pair)',
+  'function getPool(address tokenA, address tokenB, uint24 fee) view returns (address pool)',
 ])
 
 export type SwapTokenInfo = {
@@ -672,9 +688,13 @@ function hopFrom(
 export type SwapRouteOptions = {
   /** Restrict the direct route to this Infinity pool ID. */
   infinityPoolId?: Hex
+  /** Connected wallet paying the input; enables input transfer-tax checks. */
+  payer?: Address
+  /** Connected wallet receiving the output; improves output tax checks. */
+  recipient?: Address
 }
 
-export async function findBestSwapRoute(
+async function findBestSwapRouteRaw(
   client: PublicClient,
   tokenIn: Address,
   tokenOut: Address,
@@ -808,6 +828,270 @@ export async function findBestSwapRoute(
     return a.hops.length - b.hops.length
   })
   return candidates[0]
+}
+
+const TAX_PROBE_RECIPIENT: Address =
+  '0x000000000000000000000000000000000000bEEF'
+
+let multicallCodePromise: Promise<Hex | undefined> | undefined
+
+function getMulticallCode(client: PublicClient): Promise<Hex | undefined> {
+  if (!multicallCodePromise) {
+    multicallCodePromise = client
+      .getCode({ address: MULTICALL3_ADDRESS })
+      .then((code) => (code && code !== '0x' ? code : undefined))
+      .catch(() => {
+        multicallCodePromise = undefined
+        return undefined
+      })
+  }
+  return multicallCodePromise
+}
+
+function readMcResult(entry: McResult): {
+  success: boolean
+  returnData: Hex
+} {
+  return 'success' in entry
+    ? entry
+    : { success: entry[0], returnData: entry[1] }
+}
+
+/**
+ * Simulates an ERC-20 transfer and measures how many tokens actually reach the
+ * recipient. The source's code is temporarily replaced with Multicall3 in an
+ * eth_call, so its token balance stays intact while two balance reads surround
+ * the transfer. Returns undefined when the simulation cannot be performed.
+ */
+async function measureTransferReceived(
+  client: PublicClient,
+  token: Address,
+  source: Address,
+  destination: Address,
+  amount: bigint,
+): Promise<bigint | undefined> {
+  if (amount <= 0n) return amount
+  if (source.toLowerCase() === destination.toLowerCase()) return amount
+  const code = await getMulticallCode(client)
+  if (!code) return undefined
+
+  const balanceOf = (owner: Address) =>
+    encodeFunctionData({
+      abi: ERC20_ABI,
+      functionName: 'balanceOf',
+      args: [owner],
+    })
+  const transfer = (to: Address, value: bigint) =>
+    encodeFunctionData({
+      abi: ERC20_ABI,
+      functionName: 'transfer',
+      args: [to, value],
+    })
+
+  try {
+    const result = await client.call({
+      account: destination,
+      to: source,
+      data: encodeFunctionData({
+        abi: MULTICALL3_ABI,
+        functionName: 'aggregate3',
+        args: [
+          [
+            // Trigger hooks such as tax liquidation before measuring, so they
+            // do not distort the destination balance delta.
+            {
+              target: token,
+              allowFailure: true,
+              callData: transfer(destination, 0n),
+            },
+            {
+              target: token,
+              allowFailure: true,
+              callData: balanceOf(destination),
+            },
+            {
+              target: token,
+              allowFailure: true,
+              callData: transfer(destination, amount),
+            },
+            {
+              target: token,
+              allowFailure: true,
+              callData: balanceOf(destination),
+            },
+          ],
+        ],
+      }),
+      stateOverride: [{ address: source, code }],
+    })
+    if (!result.data) return undefined
+    const decoded = decodeFunctionResult({
+      abi: MULTICALL3_ABI,
+      functionName: 'aggregate3',
+      data: result.data,
+    }) as readonly McResult[]
+    const beforeResult = decoded[1]
+      ? readMcResult(decoded[1])
+      : undefined
+    const transferResult = decoded[2]
+      ? readMcResult(decoded[2])
+      : undefined
+    const afterResult = decoded[3]
+      ? readMcResult(decoded[3])
+      : undefined
+    if (
+      !beforeResult?.success ||
+      !afterResult?.success ||
+      !transferResult?.success
+    ) {
+      return undefined
+    }
+    try {
+      const ok = decodeFunctionResult({
+        abi: ERC20_ABI,
+        functionName: 'transfer',
+        data: transferResult.returnData,
+      })
+      if (!ok) return undefined
+    } catch {
+      // Some non-standard tokens return no data on transfer; fall back to the
+      // measured balance delta.
+    }
+    const before = decodeFunctionResult({
+      abi: ERC20_ABI,
+      functionName: 'balanceOf',
+      data: beforeResult.returnData,
+    })
+    const after = decodeFunctionResult({
+      abi: ERC20_ABI,
+      functionName: 'balanceOf',
+      data: afterResult.returnData,
+    })
+    if (after < before) return undefined
+    return after - before
+  } catch {
+    return undefined
+  }
+}
+
+async function poolTransferAddress(
+  client: PublicClient,
+  pool: PoolRef,
+  tokenA: Address,
+  tokenB: Address,
+): Promise<Address | undefined> {
+  if (pool.kind === 'infinity') return INFINITY_VAULT_ADDRESS
+  if (pool.kind === 'v2') {
+    const pair = await client
+      .readContract({
+        address: V2_FACTORY_ADDRESS,
+        abi: POOL_FACTORY_ABI,
+        functionName: 'getPair',
+        args: [tokenA, tokenB],
+      })
+      .catch(() => zeroAddress)
+    return pair.toLowerCase() === zeroAddress ? undefined : pair
+  }
+  const v3Pool = await client
+    .readContract({
+      address: V3_FACTORY_ADDRESS,
+      abi: POOL_FACTORY_ABI,
+      functionName: 'getPool',
+      args: [tokenA, tokenB, pool.fee],
+    })
+    .catch(() => zeroAddress)
+  return v3Pool.toLowerCase() === zeroAddress ? undefined : v3Pool
+}
+
+/**
+ * Finds the best route and adjusts amounts for fee-on-transfer tokens. Pool
+ * quoters ignore token transfer taxes, so the final payout and input tax are
+ * measured by simulating the token transfer itself.
+ */
+export async function findBestSwapRoute(
+  client: PublicClient,
+  tokenIn: Address,
+  tokenOut: Address,
+  amountIn: bigint,
+  options: SwapRouteOptions = {},
+): Promise<SwapRoute | null> {
+  let route = await findBestSwapRouteRaw(
+    client,
+    tokenIn,
+    tokenOut,
+    amountIn,
+    options,
+  )
+  if (!route) return null
+
+  const firstHop = route.hops[0]
+  const lastHop = route.hops[route.hops.length - 1]
+  if (!firstHop || !lastHop) return route
+
+  // Tax withheld by the input token when paying the first pool.
+  if (!isNativeToken(tokenIn) && options.payer) {
+    const sink = await poolTransferAddress(
+      client,
+      firstHop.pool,
+      firstHop.tokenIn,
+      firstHop.tokenOut,
+    )
+    if (sink) {
+      const received = await measureTransferReceived(
+        client,
+        tokenIn,
+        options.payer,
+        sink,
+        amountIn,
+      )
+      if (received !== undefined && received < amountIn) {
+        const requoted = await findBestSwapRouteRaw(
+          client,
+          tokenIn,
+          tokenOut,
+          received,
+          options,
+        )
+        if (requoted?.hops[0]) {
+          // The router still transfers the full amount from the wallet; the
+          // token deducts tax on that transfer, so the pool gets `received`.
+          requoted.hops[0].amountIn = amountIn
+          route = requoted
+        }
+      }
+    }
+  }
+
+  // Tax withheld by the output token on the final payout.
+  const finalHop = route.hops[route.hops.length - 1]
+  if (finalHop && finalHop.amountOut > 0n) {
+    const source = await poolTransferAddress(
+      client,
+      finalHop.pool,
+      finalHop.tokenIn,
+      finalHop.tokenOut,
+    )
+    if (source) {
+      const recipient = options.recipient ?? TAX_PROBE_RECIPIENT
+      const received = await measureTransferReceived(
+        client,
+        finalHop.tokenOut,
+        source,
+        recipient,
+        finalHop.amountOut,
+      )
+      if (received !== undefined) {
+        const net =
+          received <= finalHop.amountOut
+            ? received
+            : finalHop.amountOut
+        route.amountOut = net
+        finalHop.amountOut = net
+      }
+    }
+  }
+
+  return route
 }
 
 export type SwapCall = {

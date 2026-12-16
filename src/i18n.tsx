@@ -659,6 +659,10 @@ const zh = {
   'swap.minReceived': '最少获得',
   'swap.rate': '参考汇率',
   'swap.slippage': '滑点',
+  'swap.slippageCustom': '自定义',
+  'swap.slippageInvalid':
+    '请输入 0–99.99 之间的滑点百分比（最多两位小数）',
+  'swap.slippageInvalidButton': '滑点设置无效',
   'swap.approvedToken': '代币已授权 Permit2',
   'swap.needTokenApproval': '需要授权代币给 Permit2',
   'swap.approvedRouter': 'Permit2 已授权 Router',
@@ -1637,6 +1641,10 @@ const en: Record<MessageKey, string> = {
   'swap.minReceived': 'Minimum received',
   'swap.rate': 'Rate',
   'swap.slippage': 'Slippage',
+  'swap.slippageCustom': 'Custom',
+  'swap.slippageInvalid':
+    'Enter a slippage percentage between 0 and 99.99 (up to two decimals).',
+  'swap.slippageInvalidButton': 'Invalid slippage',
   'swap.approvedToken': 'Token approved to Permit2',
   'swap.needTokenApproval': 'Token approval to Permit2 needed',
   'swap.approvedRouter': 'Permit2 approved for Router',
