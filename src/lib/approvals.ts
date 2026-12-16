@@ -298,7 +298,9 @@ export async function fetchGoPlusApprovals(
     }
 
     const payload = (await response.json()) as GoPlusResponse
-    if (payload.code !== 1) {
+    // GoPlus uses code 2 for "partial data obtained"; the returned rows are
+    // still valid and should be shown instead of failing the whole scan.
+    if (payload.code !== 1 && payload.code !== 2) {
       throw new ApprovalError(
         payload.code === 4029 ? 'rate-limit' : 'api',
         payload.message,
