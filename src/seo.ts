@@ -14,6 +14,7 @@ export type SeoPage =
   | 'stack'
   | 'diff'
   | 'swap'
+  | 'position'
   | 'ccip'
   | 'approvals'
   | 'guide'
@@ -27,6 +28,7 @@ const PATHS: Record<SeoPage, string> = {
   stack: '/stack',
   diff: '/diff',
   swap: '/swap',
+  position: '/position',
   ccip: '/ccip',
   approvals: '/approvals',
   guide: '/eip7702/metamask',
@@ -78,6 +80,11 @@ const COPY: Record<Language, Record<SeoPage, Copy>> = {
       title: 'PancakeSwap BNB Chain Swap (V2 + V3 + Infinity)',
       description:
         'Compare PancakeSwap V2, V3 fee tiers and Infinity CL pools on BNB Chain, pin a pool by ID, then approve and swap from your wallet.',
+    },
+    position: {
+      title: 'PancakeSwap Infinity CL Position Lookup (BSC)',
+      description:
+        'Enter a PancakeSwap Infinity CL position ID on BNB Chain to read pooled token balances, unclaimed fees and USD estimates directly from on-chain state.',
     },
     ccip: {
       title: 'CCIP Manual Execution & Failed Message Retry',
@@ -135,6 +142,11 @@ const COPY: Record<Language, Record<SeoPage, Copy>> = {
       title: 'PancakeSwap BNB Chain 兑换（V2 + V3 + Infinity 最优路由）',
       description:
         '比较 BNB Chain 上 PancakeSwap V2、V3 费率档与 Infinity CL 池，可按池 ID 锁定，检查授权后完成兑换。',
+    },
+    position: {
+      title: 'PancakeSwap Infinity CL 仓位查询（BSC）',
+      description:
+        '输入 BNB Chain 上的 PancakeSwap Infinity CL 仓位 ID，读取池内代币余额、未领取手续费与美元估值。',
     },
     ccip: {
       title: 'CCIP 跨链消息手动执行与失败重试',

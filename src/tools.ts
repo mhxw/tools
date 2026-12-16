@@ -9,6 +9,7 @@ export type ToolId =
   | 'stack'
   | 'diff'
   | 'swap'
+  | 'position'
   | 'ccip'
   | 'approvals'
   | 'guide'
@@ -20,6 +21,7 @@ export type TopLevelToolId =
   | 'stack'
   | 'diff'
   | 'swap'
+  | 'position'
   | 'ccip'
   | 'approvals'
 export type Eip7702ToolId = 'address' | 'tx' | 'guide'
@@ -30,6 +32,7 @@ export type ReadyToolId =
   | 'stack'
   | 'diff'
   | 'swap'
+  | 'position'
   | 'ccip'
   | 'approvals'
 
@@ -114,6 +117,15 @@ export const TOP_LEVEL_TOOLS: ToolDefinition[] = [
     path: '/swap',
   },
   {
+    id: 'position',
+    status: 'ready',
+    icon: 'LP',
+    title: 'tool.positionTitle',
+    description: 'tool.positionDesc',
+    tag: 'tool.positionTag',
+    path: '/position',
+  },
+  {
     id: 'ccip',
     status: 'ready',
     icon: 'CCIP',
@@ -152,6 +164,7 @@ export const TOOL_PATHS: Record<ToolId, string> = {
   stack: '/stack',
   diff: '/diff',
   swap: '/swap',
+  position: '/position',
   ccip: '/ccip',
   approvals: '/approvals',
   guide: '/eip7702/metamask',
@@ -168,6 +181,7 @@ export function toolFromPath(pathname: string): ToolId {
   if (path === '/stack') return 'stack'
   if (path === '/diff') return 'diff'
   if (path === '/swap') return 'swap'
+  if (path === '/position') return 'position'
   if (path === '/ccip') return 'ccip'
   if (path === '/approvals') return 'approvals'
   return 'home'
@@ -181,6 +195,7 @@ export function topLevelFromPath(pathname: string): TopLevelToolId {
   if (path === '/stack' || path.startsWith('/stack/')) return 'stack'
   if (path === '/diff' || path.startsWith('/diff/')) return 'diff'
   if (path === '/swap' || path.startsWith('/swap/')) return 'swap'
+  if (path === '/position' || path.startsWith('/position/')) return 'position'
   if (path === '/ccip' || path.startsWith('/ccip/')) return 'ccip'
   if (path === '/approvals' || path.startsWith('/approvals/')) return 'approvals'
   if (path === '/eip7702' || path.startsWith('/eip7702/')) return 'eip7702'

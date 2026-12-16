@@ -27,6 +27,7 @@ const NAV: Array<{ id: TopLevelToolId; label: MessageKey; path: string }> = [
   { id: 'stack', label: 'app.navStack', path: '/stack' },
   { id: 'diff', label: 'app.navDiff', path: '/diff' },
   { id: 'swap', label: 'app.navSwap', path: '/swap' },
+  { id: 'position', label: 'app.navPosition', path: '/position' },
   { id: 'ccip', label: 'app.navCcip', path: '/ccip' },
   { id: 'approvals', label: 'app.navApprovals', path: '/approvals' },
 ]
@@ -37,6 +38,7 @@ const HIDE_NETWORK_SELECT: TopLevelToolId[] = [
   'stack',
   'diff',
   'swap',
+  'position',
   'ccip',
   'approvals',
 ]

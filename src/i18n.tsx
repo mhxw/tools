@@ -41,6 +41,7 @@ const zh = {
   'app.navStack': '技术栈',
   'app.navDiff': '文本比较',
   'app.navSwap': '兑换',
+  'app.navPosition': '仓位',
   'app.navGuide': '撤销指南',
   'app.explainerTitle': 'EIP-7702 是什么？',
   'app.explainer1Title': '代码委托',
@@ -820,6 +821,48 @@ const zh = {
   'ccip.faq3Body':
     '消息自带的 receiver gas limit 不够时，可以在重试时覆盖成更高的值。这也是“容量不足”类失败最常见的处理方式。',
 
+  'tool.positionTitle': 'Infinity CL 仓位',
+  'tool.positionDesc':
+    '输入 PancakeSwap Infinity CL 仓位 ID，查看池内余额、未领取手续费与美元估值。',
+  'tool.positionTag': 'BNB Chain · 只读',
+  'position.eyebrow': 'Infinity CL position',
+  'position.title': 'PancakeSwap Infinity CL 仓位查询',
+  'position.lede':
+    '输入 BNB Chain 上的 Infinity CL 仓位 ID，或直接粘贴 PancakeSwap 仓位链接，读取池内余额与未领取手续费。',
+  'position.placeholder': '仓位 ID 或 PancakeSwap 链接',
+  'position.lookup': '查询仓位',
+  'position.lookingUp': '查询中...',
+  'position.hint':
+    '只读查询：直接读取 BSC 上的 CLPositionManager 与 CLPoolManager，无需连接钱包；USD 价格来自 DeFiLlama。',
+  'position.invalid': '请输入有效的仓位 ID（正整数）或 PancakeSwap 仓位链接。',
+  'position.notFound':
+    '未找到该仓位，请确认是 BNB Chain 上的 PancakeSwap Infinity CL 仓位。',
+  'position.networkError': '链上或价格请求失败，请检查网络后重试。',
+  'position.owner': 'Owner',
+  'position.ticks': '价格区间 Tick',
+  'position.currentTick': '当前 Tick',
+  'position.pool': 'Pool ID',
+  'position.currentPrice': '当前价格',
+  'position.priceRange': '价格区间',
+  'position.inRange': '在当前区间',
+  'position.belowRange': '低于当前区间',
+  'position.aboveRange': '高于当前区间',
+  'position.colToken': '代币',
+  'position.colPooled': '池内余额 (Pooled)',
+  'position.colFees': '未领取手续费 (Fee Earned)',
+  'position.sourceNote':
+    '数据直接读取自 BNB Chain 上的 PancakeSwap Infinity 合约；USD 估值为 DeFiLlama 价格，可能与 PancakeSwap 页面略有差异。',
+  'position.faqTitle': '关于 Infinity CL 仓位',
+  'position.faq1Title': '池内余额和手续费有什么区别？',
+  'position.faq1Body':
+    '池内余额（Pooled）是按当前价格和仓位流动性计算出的两种代币数量；未领取手续费（Fee Earned）是仓位区间内累积、尚未提取的交易手续费。',
+  'position.faq2Title': '余额是如何计算的？',
+  'position.faq2Body':
+    '从 CLPositionManager 读取仓位的 tickLower、tickUpper 与流动性，再读取 CLPoolManager 的当前价格、tick 和手续费增长，用集中流动性公式在浏览器本地计算。',
+  'position.faq3Title': '为什么手续费可能是 0？',
+  'position.faq3Body':
+    '手续费需要池子发生交易并累积到仓位区间内。新创建或尚未产生交易的池子，以及刚添加的仓位，都可能显示手续费为 0。',
+
   'tool.approvalsTitle': '代币授权检测',
   'tool.approvalsDesc':
     '扫描 BNB Chain 钱包的 ERC-20 授权，链上校验额度，识别无限与高风险授权并直接撤销。',
@@ -939,6 +982,7 @@ const en: Record<MessageKey, string> = {
   'app.navStack': 'Web stack',
   'app.navDiff': 'Text diff',
   'app.navSwap': 'Swap',
+  'app.navPosition': 'Position',
   'app.navGuide': 'Revoke guide',
   'app.explainerTitle': 'What is EIP-7702?',
   'app.explainer1Title': 'Code delegation',
@@ -1769,6 +1813,50 @@ const en: Record<MessageKey, string> = {
   'ccip.faq3Title': 'Not enough gas',
   'ccip.faq3Body':
     'When the receiver gas limit carried by the message is too low, override it with a higher value on retry. This is the usual fix for “insufficient capacity” style failures.',
+
+  'tool.positionTitle': 'Infinity CL position',
+  'tool.positionDesc':
+    'Look up a PancakeSwap Infinity CL position ID for pooled balances, unclaimed fees and USD estimates on BNB Chain.',
+  'tool.positionTag': 'BNB Chain · read-only',
+  'position.eyebrow': 'Infinity CL position',
+  'position.title': 'PancakeSwap Infinity CL position lookup',
+  'position.lede':
+    'Enter an Infinity CL position ID on BNB Chain, or paste a PancakeSwap position link, to read pooled balances and unclaimed fees.',
+  'position.placeholder': 'Position ID or PancakeSwap link',
+  'position.lookup': 'Look up position',
+  'position.lookingUp': 'Looking up...',
+  'position.hint':
+    'Read-only: reads CLPositionManager and CLPoolManager directly on BSC without connecting a wallet. USD prices come from DeFiLlama.',
+  'position.invalid':
+    'Enter a valid position ID (positive integer) or PancakeSwap position link.',
+  'position.notFound':
+    'Position not found. Check that it is a PancakeSwap Infinity CL position on BNB Chain.',
+  'position.networkError':
+    'The RPC or price request failed. Check your network and retry.',
+  'position.owner': 'Owner',
+  'position.ticks': 'Tick range',
+  'position.currentTick': 'Current tick',
+  'position.pool': 'Pool ID',
+  'position.currentPrice': 'Current price',
+  'position.priceRange': 'Price range',
+  'position.inRange': 'In range',
+  'position.belowRange': 'Below range',
+  'position.aboveRange': 'Above range',
+  'position.colToken': 'Token',
+  'position.colPooled': 'Pooled',
+  'position.colFees': 'Fee Earned',
+  'position.sourceNote':
+    'Read directly from PancakeSwap Infinity contracts on BNB Chain. USD values use DeFiLlama prices and may differ slightly from the PancakeSwap UI.',
+  'position.faqTitle': 'About Infinity CL positions',
+  'position.faq1Title': 'What are pooled balances and fees?',
+  'position.faq1Body':
+    'Pooled is the amount of each token currently provided by the position at the current price and liquidity. Fee Earned is the trading fee accumulated inside the position range that has not been collected yet.',
+  'position.faq2Title': 'How are the amounts calculated?',
+  'position.faq2Body':
+    'The page reads tickLower, tickUpper and liquidity from CLPositionManager, then the current price, tick and fee growth from CLPoolManager, and computes the concentrated-liquidity amounts locally in your browser.',
+  'position.faq3Title': 'Why can fees be 0?',
+  'position.faq3Body':
+    'Fees only accrue when swaps trade through the position range. Newly created pools, pools with no trades yet, or freshly added positions can show 0 fees.',
 
   'tool.approvalsTitle': 'Token approvals',
   'tool.approvalsDesc':
