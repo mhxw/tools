@@ -4527,3 +4527,357 @@ a.position-token-address:hover {
     width: 100%;
   }
 }
+
+/* ---------- Mermaid flowchart ---------- */
+
+.flow-panel {
+  /* Do not create a containing block for the fixed fullscreen fallback. */
+  backdrop-filter: none;
+}
+
+.flow-copy {
+  max-width: 860px;
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.65;
+}
+
+.flow-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.45fr);
+  gap: 14px;
+}
+
+.flow-editor,
+.flow-viewer {
+  height: 560px;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.flow-editor {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.flow-editor:focus-within {
+  border-color: rgba(240, 185, 11, 0.55);
+  box-shadow: 0 0 0 4px rgba(240, 185, 11, 0.08);
+}
+
+.flow-editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.flow-line-count {
+  color: var(--muted-2);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+
+.flow-code {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 14px;
+  border: 0;
+  outline: none;
+  resize: none;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  line-height: 1.55;
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+}
+
+.flow-code::placeholder {
+  color: var(--muted-2);
+}
+
+.flow-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.flow-viewer {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.flow-viewer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.flow-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.flow-status .spinner {
+  width: 11px;
+  height: 11px;
+}
+
+.flow-status-ready {
+  border-color: rgba(85, 217, 139, 0.3);
+  background: var(--success-soft);
+  color: #b8f5d0;
+}
+
+.flow-status-error {
+  border-color: rgba(255, 107, 107, 0.3);
+  background: var(--danger-soft);
+  color: #ffc1c1;
+}
+
+.flow-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.flow-ctrl {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    opacity 160ms ease;
+}
+
+.flow-ctrl:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.flow-ctrl:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.flow-ctrl-text {
+  padding: 0 10px;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.flow-zoom-label {
+  min-width: 48px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  text-align: center;
+  user-select: none;
+}
+
+.flow-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background-color: rgba(0, 0, 0, 0.26);
+  background-image: radial-gradient(
+    rgba(255, 255, 255, 0.09) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.flow-viewport:active {
+  cursor: grabbing;
+}
+
+.flow-scene {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.flow-scene svg {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+}
+
+.flow-state,
+.flow-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 28px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.flow-state strong {
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+.flow-state p {
+  max-width: 420px;
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.flow-state .spinner {
+  width: 22px;
+  height: 22px;
+  border-width: 3px;
+}
+
+.flow-error {
+  align-items: flex-start;
+  justify-content: flex-start;
+  overflow: auto;
+  text-align: left;
+}
+
+.flow-error strong {
+  color: #ffc1c1;
+  font-size: 0.9rem;
+}
+
+.flow-error pre {
+  width: 100%;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid rgba(255, 107, 107, 0.28);
+  border-radius: 12px;
+  background: rgba(255, 107, 107, 0.08);
+  color: #ffd0d0;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.flow-viewer.is-fullscreen,
+.flow-viewer:fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: 100vw;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  background: #0a0c11;
+}
+
+.flow-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.flow-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.flow-privacy {
+  margin: 12px 0 0;
+  color: var(--muted-2);
+  font-size: 0.74rem;
+  line-height: 1.6;
+}
+
+@media (max-width: 820px) {
+  .flow-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .flow-editor {
+    height: 280px;
+  }
+
+  .flow-viewer {
+    height: 460px;
+  }
+}
+
+@media (max-width: 560px) {
+  .flow-viewer-bar {
+    align-items: flex-start;
+  }
+
+  .flow-toolbar-actions {
+    width: 100%;
+  }
+
+  .flow-toolbar-actions .btn {
+    flex: 1 1 auto;
+  }
+}

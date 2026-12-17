@@ -40,6 +40,7 @@ const zh = {
   'app.navSafe': 'Safe 多签',
   'app.navStack': '技术栈',
   'app.navDiff': '文本比较',
+  'app.navFlow': '流程图',
   'app.navSwap': '兑换',
   'app.navPosition': '仓位',
   'app.navGuide': '撤销指南',
@@ -101,6 +102,10 @@ const zh = {
   'tool.diffDesc':
     '并排粘贴两段文本或代码，逐行高亮新增、删除和修改，内容只在浏览器本地处理。',
   'tool.diffTag': '逐行对比 · 本地处理',
+  'tool.flowTitle': 'Mermaid 流程图',
+  'tool.flowDesc':
+    '粘贴 Mermaid flowchart 代码，自动解析并渲染，支持缩放、拖动、全屏预览和带代码的分享链接。',
+  'tool.flowTag': '解析 · 缩放 · 分享',
   'tool.swapTitle': 'PancakeSwap 兑换',
   'tool.swapDesc':
     '在 BNB Chain 上比较 PancakeSwap V2、V3 与 Infinity CL 池，选择最优价格，检查授权并完成兑换。',
@@ -632,6 +637,37 @@ const zh = {
   'diff.legendRemoved': '左侧删除',
   'diff.legendChanged': '修改',
 
+  'flow.eyebrow': 'Mermaid 流程图',
+  'flow.title': '粘贴 Mermaid 代码，自动渲染流程图',
+  'flow.copy':
+    '在左侧粘贴 Mermaid flowchart 代码（例如 `flowchart TD` 开头，支持子图和自定义样式），右侧会自动解析并渲染。可以滚轮缩放、拖动平移、全屏预览，并复制带代码的分享链接。',
+  'flow.editorLabel': 'Mermaid 代码',
+  'flow.codePlaceholder':
+    '在这里粘贴 Mermaid flowchart 代码...\n\nflowchart TD\n  A[开始] --> B[结束]',
+  'flow.lines': '行数：{count}',
+  'flow.sample': '填入示例',
+  'flow.clear': '清空',
+  'flow.statusReady': '已渲染',
+  'flow.statusError': '语法错误',
+  'flow.statusEmpty': '等待代码',
+  'flow.statusRendering': '解析中...',
+  'flow.rendering': '正在解析并渲染...',
+  'flow.emptyTitle': '粘贴 Mermaid 代码开始',
+  'flow.emptyBody':
+    '支持 flowchart TD / LR 等 Mermaid 图表语法，所有内容只在浏览器本地处理。',
+  'flow.errorTitle': '无法解析 Mermaid 代码',
+  'flow.errorUnknown': '未知错误',
+  'flow.zoomIn': '放大',
+  'flow.zoomOut': '缩小',
+  'flow.zoomLevel': '缩放比例',
+  'flow.fit': '适应画布',
+  'flow.fullscreen': '全屏',
+  'flow.exitFullscreen': '退出全屏',
+  'flow.share': '复制分享链接',
+  'flow.copyCode': '复制代码',
+  'flow.privacy':
+    '解析和渲染都在浏览器本地完成；代码会写入链接的 ?code= 参数，方便直接分享，体积很大的流程图会生成较长的链接。',
+
   'swap.eyebrow': 'PancakeSwap',
   'swap.title': '在 BNB Chain 上找最优价格并兑换',
   'swap.lede':
@@ -985,6 +1021,7 @@ const en: Record<MessageKey, string> = {
   'app.navSafe': 'Safe multisig',
   'app.navStack': 'Web stack',
   'app.navDiff': 'Text diff',
+  'app.navFlow': 'Flowchart',
   'app.navSwap': 'Swap',
   'app.navPosition': 'Position',
   'app.navGuide': 'Revoke guide',
@@ -1047,6 +1084,10 @@ const en: Record<MessageKey, string> = {
   'tool.diffDesc':
     'Paste two versions of text or code side by side and highlight added, removed and changed lines. Everything stays in your browser.',
   'tool.diffTag': 'Line by line · local only',
+  'tool.flowTitle': 'Mermaid flowchart',
+  'tool.flowDesc':
+    'Paste Mermaid flowchart code to parse and render it automatically, with zoom, pan, fullscreen preview, and shareable links that include the code.',
+  'tool.flowTag': 'Parse · Zoom · Share',
   'tool.swapTitle': 'PancakeSwap swap',
   'tool.swapDesc':
     'Compare PancakeSwap V2, V3 and Infinity CL pools on BNB Chain, pick the best price, check approvals and swap.',
@@ -1613,6 +1654,37 @@ const en: Record<MessageKey, string> = {
   'diff.legendAdded': 'Added on the right',
   'diff.legendRemoved': 'Removed from the left',
   'diff.legendChanged': 'Changed',
+
+  'flow.eyebrow': 'Mermaid flowchart',
+  'flow.title': 'Paste Mermaid code to render a flowchart',
+  'flow.copy':
+    'Paste Mermaid flowchart code on the left (for example starting with `flowchart TD`, including subgraphs and custom styles) and it is parsed and rendered on the right. Use the wheel to zoom, drag to pan, go fullscreen, and copy a share link that includes the code.',
+  'flow.editorLabel': 'Mermaid code',
+  'flow.codePlaceholder':
+    'Paste Mermaid flowchart code here...\n\nflowchart TD\n  A[Start] --> B[End]',
+  'flow.lines': 'Lines: {count}',
+  'flow.sample': 'Load sample',
+  'flow.clear': 'Clear',
+  'flow.statusReady': 'Rendered',
+  'flow.statusError': 'Syntax error',
+  'flow.statusEmpty': 'Waiting for code',
+  'flow.statusRendering': 'Rendering...',
+  'flow.rendering': 'Parsing and rendering...',
+  'flow.emptyTitle': 'Paste Mermaid code to start',
+  'flow.emptyBody':
+    'Supports Mermaid diagram syntax such as flowchart TD / LR. Everything is processed locally in your browser.',
+  'flow.errorTitle': 'Could not parse the Mermaid code',
+  'flow.errorUnknown': 'Unknown error',
+  'flow.zoomIn': 'Zoom in',
+  'flow.zoomOut': 'Zoom out',
+  'flow.zoomLevel': 'Zoom level',
+  'flow.fit': 'Fit',
+  'flow.fullscreen': 'Fullscreen',
+  'flow.exitFullscreen': 'Exit fullscreen',
+  'flow.share': 'Copy share link',
+  'flow.copyCode': 'Copy code',
+  'flow.privacy':
+    "Parsing and rendering happen locally in your browser. The code is written to the URL's ?code= parameter so the link can be shared directly; very large diagrams can produce long links.",
 
   'swap.eyebrow': 'PancakeSwap',
   'swap.title': 'Find the best BNB Chain route and swap',

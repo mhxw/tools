@@ -13,6 +13,7 @@ export type SeoPage =
   | 'safe'
   | 'stack'
   | 'diff'
+  | 'flowchart'
   | 'swap'
   | 'position'
   | 'ccip'
@@ -27,6 +28,7 @@ const PATHS: Record<SeoPage, string> = {
   safe: '/safe',
   stack: '/stack',
   diff: '/diff',
+  flowchart: '/flowchart',
   swap: '/swap',
   position: '/position',
   ccip: '/ccip',
@@ -75,6 +77,11 @@ const COPY: Record<Language, Record<SeoPage, Copy>> = {
       title: 'Text & Code Diff Checker (Side-by-Side)',
       description:
         'Compare two blocks of text or code side by side. Highlight added, removed and changed lines with line numbers. Runs entirely in your browser.',
+    },
+    flowchart: {
+      title: 'Mermaid Flowchart Viewer (Zoom, Fullscreen, Share)',
+      description:
+        'Paste Mermaid flowchart code to parse and render it automatically. Zoom, pan, go fullscreen, and copy a share link that includes the code.',
     },
     swap: {
       title: 'PancakeSwap BNB Chain Swap (V2 + V3 + Infinity)',
@@ -137,6 +144,11 @@ const COPY: Record<Language, Record<SeoPage, Copy>> = {
       title: '文本与代码比较工具（并排差异）',
       description:
         '并排比较两段文本或代码，逐行高亮新增、删除和修改，显示行号与差异统计，全部在浏览器本地完成。',
+    },
+    flowchart: {
+      title: 'Mermaid 流程图解析与分享（缩放 / 全屏）',
+      description:
+        '粘贴 Mermaid flowchart 代码自动解析并渲染，支持缩放、拖动平移、全屏预览，并可复制包含代码的分享链接。',
     },
     swap: {
       title: 'PancakeSwap BNB Chain 兑换（V2 + V3 + Infinity 最优路由）',

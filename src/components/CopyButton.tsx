@@ -6,9 +6,11 @@ import { useI18n } from '@/i18n'
 type Props = {
   value: string | (() => string)
   label?: string
+  className?: string
+  disabled?: boolean
 }
 
-export function CopyButton({ value, label }: Props) {
+export function CopyButton({ value, label, className, disabled }: Props) {
   const { t } = useI18n()
   const [copied, setCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -34,9 +36,10 @@ export function CopyButton({ value, label }: Props) {
 
   return (
     <button
-      className="btn btn-ghost btn-sm copy-btn"
+      className={className ?? 'btn btn-ghost btn-sm copy-btn'}
       type="button"
       onClick={copy}
+      disabled={disabled}
     >
       {copied ? t('common.copied') : (label ?? t('common.copy'))}
     </button>

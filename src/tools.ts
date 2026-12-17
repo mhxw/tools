@@ -8,6 +8,7 @@ export type ToolId =
   | 'safe'
   | 'stack'
   | 'diff'
+  | 'flowchart'
   | 'swap'
   | 'position'
   | 'ccip'
@@ -20,6 +21,7 @@ export type TopLevelToolId =
   | 'safe'
   | 'stack'
   | 'diff'
+  | 'flowchart'
   | 'swap'
   | 'position'
   | 'ccip'
@@ -31,6 +33,7 @@ export type ReadyToolId =
   | 'safe'
   | 'stack'
   | 'diff'
+  | 'flowchart'
   | 'swap'
   | 'position'
   | 'ccip'
@@ -108,6 +111,15 @@ export const TOP_LEVEL_TOOLS: ToolDefinition[] = [
     path: '/diff',
   },
   {
+    id: 'flowchart',
+    status: 'ready',
+    icon: 'FLOW',
+    title: 'tool.flowTitle',
+    description: 'tool.flowDesc',
+    tag: 'tool.flowTag',
+    path: '/flowchart',
+  },
+  {
     id: 'swap',
     status: 'ready',
     icon: 'SWAP',
@@ -163,6 +175,7 @@ export const TOOL_PATHS: Record<ToolId, string> = {
   safe: '/safe',
   stack: '/stack',
   diff: '/diff',
+  flowchart: '/flowchart',
   swap: '/swap',
   position: '/position',
   ccip: '/ccip',
@@ -180,6 +193,7 @@ export function toolFromPath(pathname: string): ToolId {
   if (path === '/safe') return 'safe'
   if (path === '/stack') return 'stack'
   if (path === '/diff') return 'diff'
+  if (path === '/flowchart') return 'flowchart'
   if (path === '/swap') return 'swap'
   if (path === '/position') return 'position'
   if (path === '/ccip') return 'ccip'
@@ -194,6 +208,8 @@ export function topLevelFromPath(pathname: string): TopLevelToolId {
   if (path === '/safe' || path.startsWith('/safe/')) return 'safe'
   if (path === '/stack' || path.startsWith('/stack/')) return 'stack'
   if (path === '/diff' || path.startsWith('/diff/')) return 'diff'
+  if (path === '/flowchart' || path.startsWith('/flowchart/'))
+    return 'flowchart'
   if (path === '/swap' || path.startsWith('/swap/')) return 'swap'
   if (path === '/position' || path.startsWith('/position/')) return 'position'
   if (path === '/ccip' || path.startsWith('/ccip/')) return 'ccip'
