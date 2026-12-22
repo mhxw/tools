@@ -691,6 +691,9 @@ const zh = {
   'swap.quoteError': '报价失败：{message}',
   'swap.emptyQuote': '输入数量后显示最优路由与预计到账。',
   'swap.noRoute': '当前没有可用路由，请更换数量或代币。',
+  'swap.insufficientLiquidity':
+    '池内流动性不足，无法兑换这个数量；请减少数量，或清除池锁定以搜索其他路由。',
+  'swap.insufficientLiquidityButton': '数量超过池内流动性',
   'swap.expectedOut': '预计获得',
   'swap.minReceived': '最少获得',
   'swap.rate': '参考汇率',
@@ -1709,6 +1712,9 @@ const en: Record<MessageKey, string> = {
   'swap.quoteError': 'Quote failed: {message}',
   'swap.emptyQuote': 'Enter an amount to see the best route and expected output.',
   'swap.noRoute': 'No route available. Try another amount or token.',
+  'swap.insufficientLiquidity':
+    'Not enough liquidity in the pool for this amount. Try a smaller amount, or clear the pool pin to search other routes.',
+  'swap.insufficientLiquidityButton': 'Amount exceeds pool liquidity',
   'swap.expectedOut': 'Expected output',
   'swap.minReceived': 'Minimum received',
   'swap.rate': 'Rate',

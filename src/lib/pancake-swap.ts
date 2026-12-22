@@ -1,5 +1,6 @@
 import {
   concat,
+  decodeErrorResult,
   decodeFunctionResult,
   defineChain,
   encodeAbiParameters,
@@ -540,6 +541,55 @@ const V2_V3_POOLS: PoolRef[] = [
   ...V3_FEE_TIERS.map((fee) => ({ kind: 'v3' as const, fee })),
 ]
 
+/** Raised when a pool exists but cannot fill the requested amount. */
+export class InsufficientLiquidityError extends Error {
+  constructor() {
+    super('Insufficient liquidity for this amount')
+    this.name = 'InsufficientLiquidityError'
+  }
+}
+
+export function isInsufficientLiquidityError(error: unknown): boolean {
+  return (
+    error instanceof InsufficientLiquidityError ||
+    (error as { name?: string } | null)?.name ===
+      'InsufficientLiquidityError'
+  )
+}
+
+const QUOTER_ERROR_ABI = parseAbi([
+  'error UnexpectedRevertBytes(bytes reason)',
+  'error NotEnoughLiquidity(bytes32 id)',
+  'error WrappedError(address target, bytes4 selector, bytes reason, bytes details)',
+])
+
+function isInsufficientLiquidityRevert(data: Hex): boolean {
+  if (data.toLowerCase().startsWith('0x7a5ed734')) return true
+  try {
+    const decoded = decodeErrorResult({
+      abi: QUOTER_ERROR_ABI,
+      data,
+    })
+    if (decoded.errorName === 'UnexpectedRevertBytes') {
+      const reason = decoded.args?.[0]
+      return (
+        typeof reason === 'string' &&
+        isInsufficientLiquidityRevert(reason as Hex)
+      )
+    }
+    if (decoded.errorName === 'WrappedError') {
+      const reason = decoded.args?.[2]
+      return (
+        typeof reason === 'string' &&
+        isInsufficientLiquidityRevert(reason as Hex)
+      )
+    }
+  } catch {
+    return false
+  }
+  return false
+}
+
 type PairQuoteRequest = {
   tokenIn: Address
   tokenOut: Address
@@ -591,6 +641,11 @@ function quoteCallData(pool: PoolRef, request: PairQuoteRequest): Hex {
   })
 }
 
+type PairQuoteResult = {
+  quotes: QuoteCandidate[]
+  insufficientLiquidity: boolean
+}
+
 /**
  * Quotes every requested pair in a single Multicall3 `aggregate3` call.
  * Results are returned in request order, each sorted best-first.
@@ -598,7 +653,7 @@ function quoteCallData(pool: PoolRef, request: PairQuoteRequest): Hex {
 async function quotePairs(
   client: PublicClient,
   requests: PairQuoteRequest[],
-): Promise<QuoteCandidate[][]> {
+): Promise<PairQuoteResult[]> {
   if (requests.length === 0) return []
 
   const calls: {
@@ -627,7 +682,11 @@ async function quotePairs(
       args: [calls],
     }),
   })
-  if (!raw.data) return requests.map(() => [])
+  const results: PairQuoteResult[] = requests.map(() => ({
+    quotes: [],
+    insufficientLiquidity: false,
+  }))
+  if (!raw.data) return results
 
   const decoded = decodeFunctionResult({
     abi: MULTICALL3_ABI,
@@ -635,24 +694,28 @@ async function quotePairs(
     data: raw.data,
   }) as readonly McResult[]
 
-  const quotes: QuoteCandidate[][] = requests.map(() => [])
   decoded.forEach((result, index) => {
     const success = 'success' in result ? result.success : result[0]
     const returnData =
       'returnData' in result ? result.returnData : result[1]
-    if (!success) return
     const owner = owners[index]
     if (!owner) return
+    if (!success) {
+      if (isInsufficientLiquidityRevert(returnData)) {
+        results[owner.requestIndex].insufficientLiquidity = true
+      }
+      return
+    }
     const amountOut = decodeQuote(owner.pool, returnData)
     if (amountOut === undefined || amountOut === 0n) return
-    quotes[owner.requestIndex].push({
+    results[owner.requestIndex].quotes.push({
       pool: owner.pool,
       amountOut,
     })
   })
 
-  for (const pairQuotes of quotes) {
-    pairQuotes.sort((a, b) =>
+  for (const result of results) {
+    result.quotes.sort((a, b) =>
       a.amountOut === b.amountOut
         ? 0
         : a.amountOut > b.amountOut
@@ -660,7 +723,7 @@ async function quotePairs(
           : 1,
     )
   }
-  return quotes
+  return results
 }
 
 function hopFrom(
@@ -714,7 +777,7 @@ async function findBestSwapRouteRaw(
     if (!pool || !infinityKeyMatchesPair(pool.key, tokenIn, tokenOut)) {
       return null
     }
-    const [quotes] = await quotePairs(client, [
+    const [outcome] = await quotePairs(client, [
       {
         tokenIn,
         tokenOut,
@@ -722,8 +785,13 @@ async function findBestSwapRouteRaw(
         pools: [{ kind: 'infinity', pool }],
       },
     ])
-    const quote = quotes?.[0]
-    if (!quote) return null
+    const quote = outcome?.quotes[0]
+    if (!quote) {
+      if (outcome?.insufficientLiquidity) {
+        throw new InsufficientLiquidityError()
+      }
+      return null
+    }
     return {
       hops: [hopFrom(tokenIn, tokenOut, amountIn, quote)],
       amountOut: quote.amountOut,
@@ -767,7 +835,11 @@ async function findBestSwapRouteRaw(
     })),
   )
 
-  const firstQuotes = await quotePairs(client, firstRequests)
+  const firstResults = await quotePairs(client, firstRequests)
+  const firstQuotes = firstResults.map((result) => result.quotes)
+  let sawInsufficientLiquidity = firstResults.some(
+    (result) => result.insufficientLiquidity,
+  )
 
   const candidates: SwapRoute[] = []
 
@@ -804,7 +876,13 @@ async function findBestSwapRouteRaw(
     secondMidIndex.push(index)
   })
 
-  const secondQuotes = await quotePairs(client, secondRequests)
+  const secondResults = await quotePairs(client, secondRequests)
+  const secondQuotes = secondResults.map((result) => result.quotes)
+  if (
+    secondResults.some((result) => result.insufficientLiquidity)
+  ) {
+    sawInsufficientLiquidity = true
+  }
   secondRequests.forEach((_, requestIndex) => {
     const midIndex = secondMidIndex[requestIndex]
     const first = firstQuotes[midRequestStart + midIndex]?.[0]
@@ -819,7 +897,12 @@ async function findBestSwapRouteRaw(
     })
   })
 
-  if (candidates.length === 0) return null
+  if (candidates.length === 0) {
+    if (sawInsufficientLiquidity) {
+      throw new InsufficientLiquidityError()
+    }
+    return null
+  }
 
   candidates.sort((a, b) => {
     if (a.amountOut !== b.amountOut) {

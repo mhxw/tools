@@ -48,6 +48,7 @@ import {
   findBestSwapRoute,
   infinityKeyMatchesPair,
   isInfinityPoolRef,
+  isInsufficientLiquidityError,
   isNativeToken,
   resolveInfinityPoolRef,
   resolveToken,
@@ -814,6 +815,9 @@ export function PancakeSwap({
     if (/insufficient funds/i.test(short)) {
       return t('swap.insufficientFunds')
     }
+    if (isInsufficientLiquidityError(error)) {
+      return t('swap.insufficientLiquidity')
+    }
     if (
       /TooLittleReceived|INSUFFICIENT_OUTPUT_AMOUNT|TooMuchRequested|Too little received|0x849eaf98/i.test(
         short,
@@ -1000,6 +1004,7 @@ export function PancakeSwap({
         toToken.address,
         parsedAmount.value,
         {
+          ...(poolRef ? { infinityPoolId: poolRef } : {}),
           payer: connection.address,
           recipient: connection.address,
         },
@@ -1122,7 +1127,10 @@ export function PancakeSwap({
   } else if (!route) {
     buttonLabel = quoteQuery.isFetching
       ? t('swap.quoting')
-      : t('swap.noRoute')
+      : quoteQuery.isError &&
+          isInsufficientLiquidityError(quoteQuery.error)
+        ? t('swap.insufficientLiquidityButton')
+        : t('swap.noRoute')
     buttonDisabled = true
   } else if (busy) {
     buttonLabel =
@@ -1428,6 +1436,11 @@ export function PancakeSwap({
                 : poolBin
                   ? t('swap.poolBinUnsupported')
                   : t('swap.poolMismatch')}
+            </p>
+          ) : quoteQuery.isError &&
+            isInsufficientLiquidityError(quoteQuery.error) ? (
+            <p className="notice notice-warning">
+              {t('swap.insufficientLiquidity')}
             </p>
           ) : quoteQuery.isError ? (
             <p className="notice notice-error">
