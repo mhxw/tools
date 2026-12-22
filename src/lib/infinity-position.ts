@@ -651,6 +651,43 @@ export async function fetchInfinityPosition(
   }
 }
 
+const SUBSCRIPT_DIGITS = ['₀', '₁', '₂', '₃', '₄', '₅', '₆', '₇', '₈', '₉']
+
+function toSubscript(value: number) {
+  return String(value)
+    .split('')
+    .map((digit) => SUBSCRIPT_DIGITS[Number(digit)] ?? digit)
+    .join('')
+}
+
+/**
+ * Compress decimals with 4+ leading zeros, e.g. 0.000000009958 → 0.0₈9958.
+ * Smaller zero runs stay in plain decimal notation.
+ */
+function withCompactLeadingZeros(decimal: string) {
+  if (!decimal.startsWith('0.')) return decimal
+  const fraction = decimal.slice(2)
+  const firstNonZero = fraction.search(/[1-9]/)
+  if (firstNonZero < 4) return decimal
+  const digits = fraction.slice(firstNonZero).replace(/0+$/, '')
+  return `0.0${toSubscript(firstNonZero)}${digits}`
+}
+
+function formatExponential(value: number, fractionDigits: number) {
+  const [rawMantissa, exponentText] = value
+    .toExponential(fractionDigits)
+    .split('e')
+  const exponent = Number(exponentText)
+  const mantissa = rawMantissa.replace(/0+$/, '').replace(/\.$/, '')
+  if (exponent < 0) {
+    const zeros = -exponent - 1
+    if (zeros >= 4) {
+      return `0.0${toSubscript(zeros)}${mantissa.replace('.', '')}`
+    }
+  }
+  return `${mantissa}e${exponentText}`
+}
+
 /**
  * Show four significant digits, truncating instead of rounding so displayed
  * balances never overstate what the position actually holds.
@@ -687,7 +724,9 @@ export function formatPositionAmount(
   const digits = rawFraction
     .slice(firstNonZero, firstNonZero + significantDigits)
     .replace(/0+$/, '')
-  return `0.${'0'.repeat(firstNonZero)}${digits}`
+  return withCompactLeadingZeros(
+    `0.${'0'.repeat(firstNonZero)}${digits}`,
+  )
 }
 
 export function formatUsdValue(
@@ -705,9 +744,16 @@ export function formatUsdValue(
   if (value === 0) return '$0'
 
   if (Math.abs(value) < 1e-6) {
-    return `$${value.toPrecision(4)}`
+    return `$${formatExponential(value, 3)}`
   }
-  return `$${value.toPrecision(12)}`
+  const text = value.toPrecision(12)
+  if (!text.includes('e')) {
+    const trimmed = text.includes('.')
+      ? text.replace(/0+$/, '').replace(/\.$/, '')
+      : text
+    return `$${withCompactLeadingZeros(trimmed)}`
+  }
+  return `$${text}`
 }
 
 export { INFINITY_CL_POOL_MANAGER_ADDRESS }
@@ -722,13 +768,13 @@ export function formatTokenPrice(
   if (value >= 1e-6 && value < 1e21) {
     const text = value.toPrecision(significantDigits)
     if (!text.includes('e')) {
-      return text.includes('.')
+      const trimmed = text.includes('.')
         ? text.replace(/0+$/, '').replace(/\.$/, '')
         : text
+      return withCompactLeadingZeros(trimmed)
     }
     return text
   }
 
-  const [mantissa, exponent] = value.toExponential(6).split('e')
-  return `${mantissa.replace(/0+$/, '').replace(/\.$/, '')}e${exponent}`
+  return formatExponential(value, 6)
 }
